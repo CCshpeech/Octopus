@@ -24,13 +24,12 @@ public sealed record PluginThemeOption(string Key, string PluginId, string Label
 /// dark half, so switching appearance needs nothing from here. A theme whose text would be unreadable is refused and
 /// the previous colors stay. Accent, density and corners stay the user's (the appearance page).
 /// </summary>
-public sealed class PluginThemes
+public sealed class PluginThemes : IDisposable
 {
     public const string PresetName = "octopus.plugin-theme";
 
     private static ComposedTheme? s_lightTheme;
     private static ComposedTheme? s_darkTheme;
-    private static ArcThemeManager? s_appearanceManager;
     private static readonly ConditionalWeakTable<MascotEffect, ThemeMascotAsset> Mascots = new();
 
     internal static ThemeMascotAsset? CurrentMascotAsset => CurrentEffects?.Mascot is { } mascot
@@ -53,24 +52,40 @@ public sealed class PluginThemes
     private readonly ConcurrentDictionary<string, PluginThemeOption> _registered = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ThemeDefinition> _overrides = new(StringComparer.Ordinal);
     private bool _applyQueued;
+    private bool _disposed;
+    private readonly ArcThemeManager _appearanceManager;
     private readonly List<string> _loadWarnings = [];
 
     public PluginThemes(IPluginCatalog catalog, IPluginStateStore state)
     {
         _catalog = catalog;
         _state = state;
-        _catalog.Changed += (_, _) => QueueApply();
-        _state.Changed += (_, _) => QueueApply();
-        if (!ReferenceEquals(s_appearanceManager, ArcTheme.Manager))
-        {
-            s_appearanceManager?.StateChanged -= OnAppearanceChanged;
-            s_appearanceManager = ArcTheme.Manager;
-            s_appearanceManager.StateChanged += OnAppearanceChanged;
-        }
+        _catalog.Changed += OnContributionsChanged;
+        _state.Changed += OnContributionsChanged;
+        _appearanceManager = ArcTheme.Manager;
+        _appearanceManager.StateChanged += OnAppearanceChanged;
     }
 
-    private static void OnAppearanceChanged(object? sender, ArcThemeChangedEventArgs e) =>
-        Dispatcher.UIThread.Post(() => ActiveEffectsChanged?.Invoke(null, EventArgs.Empty));
+    private void OnAppearanceChanged(object? sender, ArcThemeChangedEventArgs e) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            // Pending callbacks belong to this host even if another host reuses the same manager.
+            if (!_disposed) ActiveEffectsChanged?.Invoke(null, EventArgs.Empty);
+        });
+
+    private void OnContributionsChanged(object? sender, EventArgs e) => QueueApply();
+
+    /// <summary>Release the exact manager and stores this host subscribed to, including pending work.</summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _catalog.Changed -= OnContributionsChanged;
+        _state.Changed -= OnContributionsChanged;
+        _appearanceManager.StateChanged -= OnAppearanceChanged;
+        s_lightTheme = null;
+        s_darkTheme = null;
+    }
 
     /// <summary>Why the last theme was refused or partly applied; null when it applied cleanly.</summary>
     public string? Problem { get; private set; }
@@ -172,7 +187,7 @@ public sealed class PluginThemes
 
     private void QueueApply()
     {
-        if (_applyQueued) return;
+        if (_disposed || _applyQueued) return;
         _applyQueued = true;
         Dispatcher.UIThread.Post(() =>
         {
@@ -184,6 +199,7 @@ public sealed class PluginThemes
     /// <summary>Composes and applies the chosen themes now (UI thread).</summary>
     public void Apply()
     {
+        if (_disposed) return;
         _loadWarnings.Clear();
         var available = Available;
         ThemeDefinition? Load(string? key) => key is null ? null : available.FirstOrDefault(o => o.Key == key)?.Load();
