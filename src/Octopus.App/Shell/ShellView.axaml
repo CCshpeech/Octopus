@@ -145,8 +145,8 @@
 
         <!-- Minimal 24px bottom status bar: quiet context on the left, mode/panel/settings controls on the right. -->
         <appearance:ThemeStatusBar x:Name="StatusBar" Grid.Row="2" Height="24"
-                Background="{arc:ArcDesignTokenResource SurfaceMuted}"
-                BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                Background="{DynamicResource OctopusStatusBarSurfaceMuted}"
+                BorderBrush="{DynamicResource OctopusStatusBarBorderSubtle}"
                 BorderThickness="0,1,0,0"
                 Padding="6,0">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -161,26 +161,26 @@
                         </Panel>
                     </Button>
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <lucide:LucideIcon Kind="Laptop" Size="11" Foreground="{arc:ArcDesignTokenResource TextMuted}" VerticalAlignment="Center" />
-                        <TextBlock Classes="hint" FontSize="11" Text="{Binding StatusDeviceName}"
+                        <lucide:LucideIcon Kind="Laptop" Size="11" Foreground="{DynamicResource OctopusStatusBarTextMuted}" VerticalAlignment="Center" />
+                        <TextBlock Classes="hint" Foreground="{DynamicResource OctopusStatusBarTextMuted}" FontSize="11" Text="{Binding StatusDeviceName}"
                                    MaxWidth="140" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Classes="hint" FontSize="11" Text="·" IsVisible="{Binding HasStatusContext}" VerticalAlignment="Center" />
-                    <TextBlock Classes="hint" FontSize="11" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                    <TextBlock Classes="hint" Foreground="{DynamicResource OctopusStatusBarTextMuted}" FontSize="11" Text="·" IsVisible="{Binding HasStatusContext}" VerticalAlignment="Center" />
+                    <TextBlock Classes="hint" FontSize="11" Foreground="{DynamicResource OctopusStatusBarTextSecondary}"
                                IsVisible="{Binding HasStatusContext}" Text="{Binding StatusContextName}"
                                MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center"
                                 IsVisible="{Binding HasCurrentWorkspaceBranch}">
-                        <TextBlock Classes="hint" FontSize="11" Text="·" Margin="0,0,3,0" VerticalAlignment="Center" />
-                        <lucide:LucideIcon Kind="GitBranch" Size="11" Foreground="{arc:ArcDesignTokenResource AccentStrong}" VerticalAlignment="Center" />
-                        <TextBlock Classes="hint" FontSize="11" Foreground="{arc:ArcDesignTokenResource AccentStrong}"
+                        <TextBlock Classes="hint" Foreground="{DynamicResource OctopusStatusBarTextMuted}" FontSize="11" Text="·" Margin="0,0,3,0" VerticalAlignment="Center" />
+                        <lucide:LucideIcon Kind="GitBranch" Size="11" Foreground="{DynamicResource OctopusStatusBarAccentStrong}" VerticalAlignment="Center" />
+                        <TextBlock Classes="hint" FontSize="11" Foreground="{DynamicResource OctopusStatusBarAccentStrong}"
                                    Text="{Binding CurrentWorkspaceBranch}"
                                    MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Classes="hint" FontSize="11" Text="{Binding StatusModeText}"
+                    <TextBlock Classes="hint" Foreground="{DynamicResource OctopusStatusBarTextMuted}" FontSize="11" Text="{Binding StatusModeText}"
                                Margin="0,0,4,0" VerticalAlignment="Center" />
                     <Button Classes="status-bar-btn" Classes.active="{Binding IsRightPanelOpen}"
                             Command="{Binding ToggleRightPanelCommand}"

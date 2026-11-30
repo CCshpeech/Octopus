@@ -133,6 +133,66 @@ public sealed class ThemeStatusBarTests
         finally { window.Close(); }
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Tooltips_and_menus_keep_global_tokens_in_both_appearances(bool light)
+    {
+        var themes = AppHost.Get<PluginThemes>();
+        var appearance = light ? ThemeAppearance.Light : ThemeAppearance.Dark;
+        ArcTheme.Apply(b => b.Appearance(light ? ArcAppearance.Light : ArcAppearance.Dark));
+        themes.Register("test.status", "popup", JsonNode.Parse("""{"app":{"statusBar.background":"#642CC2","statusBar.foreground":"#FFFFFF","statusBar.border":"#642CC2"}}"""), "Popup isolation");
+        themes.Choose(appearance, "test.status/popup");
+        themes.Apply();
+        var window = new MainWindow();
+        window.Show();
+        try
+        {
+            Frames.Pump();
+            var bar = Assert.Single(window.GetVisualDescendants().OfType<ThemeStatusBar>());
+            var buttons = bar.GetVisualDescendants().OfType<Avalonia.Controls.Button>().ToArray();
+            var getPopup = typeof(TKCode.Arc.Tooltip).GetMethod("GetPopup", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
+            foreach (var button in buttons)
+            {
+                TKCode.Arc.Tooltip.SetIsOpen(button, true);
+                Frames.Pump();
+                var popup = Assert.IsType<TKCode.Arc.Primitives.ArcPopup>(getPopup.Invoke(null, [button]));
+                Assert.True(popup.IsOpen);
+                var bubble = Assert.Single(popup.Child!.GetVisualDescendants().OfType<TKCode.Arc.Tooltip>());
+                Assert.Equal(Token(ArcDesignTokenKind.Foreground).Color, ColorOf(bubble.Foreground));
+                Assert.Equal(Token(ArcDesignTokenKind.Surface).Color, ColorOf(bubble.Background));
+                Assert.All(bubble.GetVisualDescendants().OfType<TextBlock>(), text =>
+                    Assert.Equal(Token(ArcDesignTokenKind.Foreground).Color, ColorOf(text.Foreground)));
+                AssertGlobalPalette(bubble);
+                TKCode.Arc.Tooltip.SetIsOpen(button, false);
+            }
+            // Exercise another floating surface anchored to the same logical branch.
+            var menu = new MenuSurface();
+            menu.Items.Add(new MenuEntry { Header = "Theme check" });
+            menu.Open(buttons[^1]);
+            Frames.Pump();
+            AssertGlobalPalette(menu);
+            menu.Close(true);
+        }
+        finally
+        {
+            window.Close();
+            themes.Choose(appearance, null);
+            themes.Apply();
+        }
+    }
+
+    private static void AssertGlobalPalette(Control surface)
+    {
+        foreach (var kind in new[] { ArcDesignTokenKind.SurfaceMuted, ArcDesignTokenKind.BorderSubtle,
+            ArcDesignTokenKind.Foreground, ArcDesignTokenKind.TextMuted, ArcDesignTokenKind.TextSecondary,
+            ArcDesignTokenKind.AccentStrong })
+        {
+            Assert.True(surface.TryFindResource(ArcDesignTokens.Key(kind), out var found));
+            Assert.Same(Token(kind), found);
+        }
+    }
+
     [AvaloniaFact]
     public void Low_status_bar_contrast_is_reported_without_refusing_theme()
     {

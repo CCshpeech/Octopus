@@ -7,12 +7,12 @@ using TKCode.Arc.DesignTokens;
 
 namespace Octopus.App.Appearance;
 
-/// <summary>Scopes optional status bar colors without changing its original token bindings or other chrome.</summary>
+/// <summary>Applies optional status bar colors through dedicated resources, with original Arc tokens as fallbacks.</summary>
 public sealed class ThemeStatusBar : Border
 {
     internal const string HoverBrushKey = "OctopusStatusBarHoverBrush";
     internal const string ActiveBrushKey = "OctopusStatusBarActiveBrush";
-    private static readonly ArcDesignTokenKind[] OwnedTokens =
+    private static readonly ArcDesignTokenKind[] PaletteTokens =
     [
         ArcDesignTokenKind.SurfaceMuted, ArcDesignTokenKind.BorderSubtle, ArcDesignTokenKind.Foreground,
         ArcDesignTokenKind.TextMuted, ArcDesignTokenKind.TextSecondary, ArcDesignTokenKind.AccentStrong,
@@ -37,22 +37,26 @@ public sealed class ThemeStatusBar : Border
 
     private void UpdatePalette()
     {
-        foreach (var kind in OwnedTokens) Resources.Remove(ArcDesignTokens.Key(kind));
         Resources.Remove(HoverBrushKey);
         Resources.Remove(ActiveBrushKey);
         var app = PluginThemes.ActiveComposed?.App;
         var foreground = Parse(app?.GetValueOrDefault("statusBar.foreground"));
         var background = Parse(app?.GetValueOrDefault("statusBar.background"));
         var border = Parse(app?.GetValueOrDefault("statusBar.border"));
-        // Resolve the original muted foreground before installing any scoped overrides.
-        var fallback = this.TryFindResource(ArcDesignTokens.Key(ArcDesignTokenKind.TextMuted), out var value) && value is ISolidColorBrush muted
-            ? muted.Color : Colors.Gray;
-        if (background is { } bg) Resources[ArcDesignTokens.Key(ArcDesignTokenKind.SurfaceMuted)] = new SolidColorBrush(bg);
-        if (border is { } edge) Resources[ArcDesignTokens.Key(ArcDesignTokenKind.BorderSubtle)] = new SolidColorBrush(edge);
-        if (foreground is { } fg)
+        // Dedicated keys are consumed only by the bar's own chrome. Never shadow Arc tokens:
+        // tooltips and future menus are logical descendants of their status bar triggers.
+        foreach (var kind in PaletteTokens)
         {
-            foreach (var kind in OwnedTokens.Skip(2)) Resources[ArcDesignTokens.Key(kind)] = new SolidColorBrush(fg);
+            this.TryFindResource(ArcDesignTokens.Key(kind), out var original);
+            var color = kind switch
+            {
+                ArcDesignTokenKind.SurfaceMuted => background,
+                ArcDesignTokenKind.BorderSubtle => border,
+                _ => foreground,
+            };
+            Resources["OctopusStatusBar" + kind] = color is { } custom ? new SolidColorBrush(custom) : original;
         }
+        var fallback = Resources["OctopusStatusBarTextMuted"] is ISolidColorBrush muted ? muted.Color : Colors.Gray;
         if (background is not null)
         {
             var ink = foreground ?? fallback;
