@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Avalonia;
+using Avalonia.Logging;
 using Avalonia.Threading;
 using Octopus.Core.Plugins;
 using Octopus.Plugins.Catalog;
@@ -28,6 +30,10 @@ public sealed class PluginThemes
     private static ComposedTheme? s_lightTheme;
     private static ComposedTheme? s_darkTheme;
     private static bool s_trackingAppearance;
+    private static readonly ConditionalWeakTable<MascotEffect, ThemeMascotAsset> Mascots = new();
+
+    internal static ThemeMascotAsset? CurrentMascotAsset => CurrentEffects?.Mascot is { } mascot
+        && Mascots.TryGetValue(mascot, out var asset) ? asset : null;
 
     /// <summary>Raised on the UI thread whenever the active theme's visual effects or appearance change.</summary>
     public static event EventHandler? ActiveEffectsChanged;
@@ -46,6 +52,7 @@ public sealed class PluginThemes
     private readonly ConcurrentDictionary<string, PluginThemeOption> _registered = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ThemeDefinition> _overrides = new(StringComparer.Ordinal);
     private bool _applyQueued;
+    private readonly List<string> _loadWarnings = [];
 
     public PluginThemes(IPluginCatalog catalog, IPluginStateStore state)
     {
@@ -77,12 +84,36 @@ public sealed class PluginThemes
                     var path = Path.Combine(package.Directory, theme.Path);
                     list.Add(new PluginThemeOption($"{package.Id}/{theme.Id}", package.Id,
                         theme.Localized.Pick(PluginText.Language, "label") ?? theme.Label, theme.Appearance,
-                        () => ThemeReader.ReadFile(path).Theme));
+                        () => LoadPackageTheme(path, package.Directory)));
                 }
             }
             list.AddRange(_registered.Values);
             return list;
         }
+    }
+
+    private ThemeDefinition? LoadPackageTheme(string path, string packageDirectory)
+    {
+        var result = ThemeReader.ReadFile(path);
+        foreach (var issue in result.Issues)
+        {
+            _loadWarnings.Add(issue.Message);
+            Logger.TryGet(LogEventLevel.Warning, "Theme")?.Log(null, "{Path}: {Message}", path, issue.Message);
+        }
+        if (result.Theme?.Effects?.Mascot is { } mascot)
+        {
+            var asset = ThemeMascotAsset.Resolve(packageDirectory, path, mascot.Lottie, out var warning);
+            if (asset is not null)
+            {
+                Mascots.Add(mascot, asset);
+            }
+            else
+            {
+                _loadWarnings.Add("Mascot ignored: " + warning);
+                Logger.TryGet(LogEventLevel.Warning, "Theme")?.Log(null, "Mascot ignored: {Message}", warning);
+            }
+        }
+        return result.Theme;
     }
 
     public PluginThemeChoice Choice => _state.Current.Themes;
@@ -148,6 +179,7 @@ public sealed class PluginThemes
     /// <summary>Composes and applies the chosen themes now (UI thread).</summary>
     public void Apply()
     {
+        _loadWarnings.Clear();
         var available = Available;
         ThemeDefinition? Load(string? key) => key is null ? null : available.FirstOrDefault(o => o.Key == key)?.Load();
         var light = ThemeComposer.Compose(ThemeAppearance.Light, Load(Choice.Light), UserAppearance.FollowTheme, [.. _overrides.Values], BaseColors(false));
@@ -168,7 +200,7 @@ public sealed class PluginThemes
                 b.RemovePreset(PresetName);
                 if (!empty) b.Preset(Preset(light, dark, withControls: true));
             });
-            Problem = null;
+            Problem = _loadWarnings.Count == 0 ? null : string.Join("; ", _loadWarnings);
         }
         catch (ArcThemeException e)
         {

@@ -63,6 +63,7 @@
         <PackageReference Include="TKCode.Arc.Icons.Lucide" />
         <PackageReference Include="TKCode.Arc.Themes.Corners" />
         <PackageReference Include="CommunityToolkit.Mvvm" />
+        <PackageReference Include="SkiaSharp.Skottie" />
         <PackageReference Include="Svg.Skia" />
     </ItemGroup>
 

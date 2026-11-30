@@ -35,6 +35,8 @@
         <!-- JavaScript engine for plugins (design/plugins/02). Referenced only by the plugin runtime adapter. -->
         <PackageVersion Include="Jaunt" Version="1.0.3" />
         <!-- SVG files in the image viewer. 5.1.x is the last line built on SkiaSharp 3.119, the version Avalonia's Skia backend uses. -->
+        <!-- Match Avalonia.Skia 12.2.0, including the native Skottie symbols. -->
+        <PackageVersion Include="SkiaSharp.Skottie" Version="3.119.4" />
         <PackageVersion Include="Svg.Skia" Version="5.1.1" />
         <!-- Bundled on-device Google ML Kit barcode scanner (native C++ libbarhopper_v3, offline, zero GMS dependency). -->
         <PackageVersion Include="Xamarin.Google.MLKit.BarcodeScanning" Version="117.3.0.9" />
