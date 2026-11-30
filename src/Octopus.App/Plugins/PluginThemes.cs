@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Logging;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Octopus.Core.Plugins;
 using Octopus.Plugins.Catalog;
@@ -192,7 +193,8 @@ public sealed class PluginThemes
             Changed?.Invoke(this, EventArgs.Empty);
             return;
         }
-        var empty = light.Colors.Count == 0 && dark.Colors.Count == 0 && light.Controls.Count == 0 && dark.Controls.Count == 0;
+        var empty = light.Colors.Count == 0 && dark.Colors.Count == 0 && light.Controls.Count == 0 && dark.Controls.Count == 0
+            && light.UiFont is null && dark.UiFont is null && light.MonoFont is null && dark.MonoFont is null;
         try
         {
             ArcTheme.Apply(b =>
@@ -263,6 +265,13 @@ public sealed class PluginThemes
 
     private static void Fill(ArcThemePresetBuilder builder, ComposedTheme theme, bool withControls)
     {
+        // Keep the original fallback list. An entirely unavailable list leaves Arc's default in place.
+        if (HasInstalledFont(theme.UiFont))
+        {
+            builder.Token(nameof(ArcDesignTokenKind.BodyFontFamily), theme.UiFont!);
+            builder.Token(nameof(ArcDesignTokenKind.DisplayFontFamily), theme.UiFont!);
+        }
+        if (HasInstalledFont(theme.MonoFont)) builder.Token(nameof(ArcDesignTokenKind.MonoFontFamily), theme.MonoFont!);
         foreach (var (name, value) in theme.Colors)
         {
             // Only names Arc has: the reader already warned about the others.
@@ -272,6 +281,21 @@ public sealed class PluginThemes
         foreach (var (control, tokens) in theme.Controls)
         {
             foreach (var (name, value) in tokens) builder.Token(control, name, value);
+        }
+    }
+
+    private static bool HasInstalledFont(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        try
+        {
+            var family = new FontFamily(value);
+            return family.FamilyNames.Any(name => FontManager.Current.SystemFonts.Any(installed =>
+                string.Equals(installed.Name, name, StringComparison.OrdinalIgnoreCase)));
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 
