@@ -144,7 +144,7 @@
         </Border>
 
         <!-- Minimal 24px bottom status bar: quiet context on the left, mode/panel/settings controls on the right. -->
-        <Border x:Name="StatusBar" Grid.Row="2" Height="24"
+        <appearance:ThemeStatusBar x:Name="StatusBar" Grid.Row="2" Height="24"
                 Background="{arc:ArcDesignTokenResource SurfaceMuted}"
                 BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
                 BorderThickness="0,1,0,0"
@@ -199,7 +199,7 @@
                     </Button>
                 </StackPanel>
             </Grid>
-        </Border>
+        </appearance:ThemeStatusBar>
         </Grid>
 
         <!-- Top right corner, always: the account capsule (Scheme B), the right panel switch, and caption buttons. -->

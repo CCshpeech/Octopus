@@ -42,6 +42,7 @@ public static class ThemeReader
         "diff.addedBackground", "diff.removedBackground", "diff.addedForeground", "diff.removedForeground",
         "agent.working", "agent.waiting", "agent.done", "agent.error",
         "search.match", "link",
+        "statusBar.background", "statusBar.foreground", "statusBar.border",
     };
 
     private static readonly string[] KnownTopLevel =

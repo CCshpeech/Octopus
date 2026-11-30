@@ -30,7 +30,7 @@ public sealed class PluginThemes
 
     private static ComposedTheme? s_lightTheme;
     private static ComposedTheme? s_darkTheme;
-    private static bool s_trackingAppearance;
+    private static ArcThemeManager? s_appearanceManager;
     private static readonly ConditionalWeakTable<MascotEffect, ThemeMascotAsset> Mascots = new();
 
     internal static ThemeMascotAsset? CurrentMascotAsset => CurrentEffects?.Mascot is { } mascot
@@ -61,12 +61,16 @@ public sealed class PluginThemes
         _state = state;
         _catalog.Changed += (_, _) => QueueApply();
         _state.Changed += (_, _) => QueueApply();
-        if (!s_trackingAppearance)
+        if (!ReferenceEquals(s_appearanceManager, ArcTheme.Manager))
         {
-            s_trackingAppearance = true;
-            ArcTheme.Manager.StateChanged += (_, _) => Dispatcher.UIThread.Post(() => ActiveEffectsChanged?.Invoke(null, EventArgs.Empty));
+            s_appearanceManager?.StateChanged -= OnAppearanceChanged;
+            s_appearanceManager = ArcTheme.Manager;
+            s_appearanceManager.StateChanged += OnAppearanceChanged;
         }
     }
+
+    private static void OnAppearanceChanged(object? sender, ArcThemeChangedEventArgs e) =>
+        Dispatcher.UIThread.Post(() => ActiveEffectsChanged?.Invoke(null, EventArgs.Empty));
 
     /// <summary>Why the last theme was refused or partly applied; null when it applied cleanly.</summary>
     public string? Problem { get; private set; }
@@ -185,6 +189,11 @@ public sealed class PluginThemes
         ThemeDefinition? Load(string? key) => key is null ? null : available.FirstOrDefault(o => o.Key == key)?.Load();
         var light = ThemeComposer.Compose(ThemeAppearance.Light, Load(Choice.Light), UserAppearance.FollowTheme, [.. _overrides.Values], BaseColors(false));
         var dark = ThemeComposer.Compose(ThemeAppearance.Dark, Load(Choice.Dark), UserAppearance.FollowTheme, [.. _overrides.Values], BaseColors(true));
+        foreach (var problem in new[] { light, dark }.SelectMany(theme => theme.Problems)
+            .Where(problem => problem.Foreground == "statusBar.foreground" && !problem.Blocking))
+        {
+            _loadWarnings.Add($"{problem.Foreground} on {problem.Background} is only {problem.Ratio}:1 (at least {problem.Required}:1)");
+        }
         var refused = new[] { light, dark }.Where(c => !c.IsAcceptable).ToList();
         if (refused.Count > 0)
         {
@@ -306,7 +315,7 @@ public sealed class PluginThemes
     {
         if (Application.Current is not { } app || ArcTheme.Manager.IsDark != dark) return null;
         var colors = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var kind in new[] { ArcDesignTokenKind.Foreground, ArcDesignTokenKind.Background, ArcDesignTokenKind.Surface, ArcDesignTokenKind.TextSecondary, ArcDesignTokenKind.Accent, ArcDesignTokenKind.AccentForeground })
+        foreach (var kind in new[] { ArcDesignTokenKind.Foreground, ArcDesignTokenKind.Background, ArcDesignTokenKind.Surface, ArcDesignTokenKind.TextSecondary, ArcDesignTokenKind.Accent, ArcDesignTokenKind.AccentForeground, ArcDesignTokenKind.SurfaceMuted, ArcDesignTokenKind.TextMuted })
         {
             if (!app.TryGetResource(ArcDesignTokens.Key(kind), app.ActualThemeVariant, out var value)) continue;
             // #RRGGBB: Avalonia writes #AARRGGBB, which a theme file would read as #RRGGBBAA.

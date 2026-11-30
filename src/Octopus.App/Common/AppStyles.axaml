@@ -430,4 +430,14 @@
             <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
         </Style>
     </Style>
+    <!-- Only custom status backgrounds opt into translucent ink; the unthemed bar keeps the rules above. -->
+    <Style Selector="Border.status-bar-custom-background Button.status-bar-btn:pointerover /template/ Border#PART_Bg">
+        <Setter Property="Background" Value="{DynamicResource OctopusStatusBarHoverBrush}" />
+    </Style>
+    <Style Selector="Border.status-bar-custom-background Button.status-bar-btn.active /template/ Border#PART_Bg">
+        <Setter Property="Background" Value="{DynamicResource OctopusStatusBarActiveBrush}" />
+    </Style>
+    <Style Selector="Border.status-bar-custom-background Button.status-bar-btn:pressed /template/ Border#PART_Bg">
+        <Setter Property="Background" Value="{DynamicResource OctopusStatusBarActiveBrush}" />
+    </Style>
 </Styles>

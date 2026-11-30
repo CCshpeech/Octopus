@@ -104,7 +104,7 @@ public static class ThemeComposer
             }
         }
 
-        var problems = CheckContrast(colors, terminal, baseColors);
+        var problems = CheckContrast(colors, terminal, app, baseColors);
         return new ComposedTheme(
             appearance, accent, corners ?? DefaultCorners, density ?? ThemeDensity.Standard,
             Math.Clamp(fontScale ?? 1.0, ThemeReader.MinFontScale, ThemeReader.MaxFontScale),
@@ -121,7 +121,7 @@ public static class ThemeComposer
     /// The pairs of design 07 §7: body text on the window and on surfaces, and terminal text on the terminal must reach
     /// 3:1 or the theme is refused; secondary text and text on the accent should reach 4.5:1.
     /// </summary>
-    private static List<ContrastProblem> CheckContrast(Dictionary<string, string> colors, TerminalColors? terminal, IReadOnlyDictionary<string, string>? baseColors)
+    private static List<ContrastProblem> CheckContrast(Dictionary<string, string> colors, TerminalColors? terminal, Dictionary<string, string> app, IReadOnlyDictionary<string, string>? baseColors)
     {
         string? Token(string name) => colors.GetValueOrDefault(name) ?? baseColors?.GetValueOrDefault(name);
         var problems = new List<ContrastProblem>();
@@ -141,6 +141,11 @@ public static class ThemeComposer
         }
         Check("TextSecondary", Token("TextSecondary"), "Surface", Token("Surface"), RecommendedContrast, false);
         Check("AccentForeground", Token("AccentForeground"), "Accent", Token("Accent"), RecommendedContrast, false);
+        if (app.ContainsKey("statusBar.foreground") || app.ContainsKey("statusBar.background"))
+        {
+            Check("statusBar.foreground", app.GetValueOrDefault("statusBar.foreground") ?? Token("TextMuted"),
+                "statusBar.background", app.GetValueOrDefault("statusBar.background") ?? Token("SurfaceMuted"), RecommendedContrast, false);
+        }
         return problems;
     }
 }

@@ -29,6 +29,22 @@ public class ThemeReaderTests
         }
         """;
 
+    [Fact]
+    public void Status_bar_colors_parse_and_low_contrast_warns_without_rejecting_theme()
+    {
+        var result = ThemeReader.Parse("""{"app":{"statusBar.background":"#642cc2","statusBar.foreground":"#ffffff","statusBar.border":"#642cc280"}}""");
+        Assert.Empty(result.Issues);
+        Assert.Equal("#642CC2", result.Theme!.App["statusBar.background"]);
+        Assert.Equal("#642CC280", result.Theme.App["statusBar.border"]);
+        var theme = ThemeReader.Parse("""{"app":{"statusBar.background":"#777777","statusBar.foreground":"#777777"}}""").Theme;
+        var composed = ThemeComposer.Compose(ThemeAppearance.Dark, theme, UserAppearance.FollowTheme);
+        Assert.True(composed.IsAcceptable);
+        var problem = Assert.Single(composed.Problems);
+        Assert.Equal("statusBar.foreground", problem.Foreground);
+        Assert.Equal(4.5, problem.Required);
+        Assert.False(problem.Blocking);
+    }
+
     private static ThemeReader.Result ReadMascot(string fields)
     {
         var path = Path.Combine(Path.GetTempPath(), "octopus-theme-" + Guid.NewGuid().ToString("N") + ".json");
