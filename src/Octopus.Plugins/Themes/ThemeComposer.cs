@@ -99,7 +99,8 @@ public static class ThemeComposer
                         e.InputGlow ?? effects.InputGlow,
                         e.ChromeGlow ?? effects.ChromeGlow,
                         e.AmbientGrid ?? effects.AmbientGrid,
-                        e.HudCorners || effects.HudCorners);
+                        e.HudCorners || effects.HudCorners,
+                        e.Mascot ?? effects.Mascot);
             }
         }
 

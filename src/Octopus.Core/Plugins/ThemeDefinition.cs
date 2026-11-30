@@ -76,4 +76,15 @@ public sealed record ThemeEffects(
     InputGlowEffect? InputGlow = null,
     ChromeGlowEffect? ChromeGlow = null,
     AmbientGridEffect? AmbientGrid = null,
-    bool HudCorners = false);
+    bool HudCorners = false,
+    MascotEffect? Mascot = null);
+
+/// <summary>A package-local Lottie animation. Lottie stays relative to the theme file; only the host resolves it.</summary>
+public sealed record MascotEffect(
+    string Lottie,
+    double Size = 44,
+    string? Tint = null,
+    string Placement = "composer-top-right",
+    double IdleSpeed = 0.6,
+    double WorkingSpeed = 1.6,
+    double Opacity = 1.0);
