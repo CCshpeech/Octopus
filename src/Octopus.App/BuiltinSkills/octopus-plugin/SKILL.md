@@ -7,7 +7,7 @@ description: Design, build, test, package (.octoplugin), and publish a plugin fo
 
 An Octopus plugin is a folder containing `plugin.json` and an optional ES module entry (`main.js`). Code plugins run inside Octopus's sandboxed **Jaunt** JavaScript runtime and can only access capabilities declared in `plugin.json` and granted by the user. Pure declarative plugins (themes, icon themes, agent definitions, prompts, keybindings) need no `main.js` and never spawn a JS engine.
 
-Read `references/permissions.md` and `references/api.md` before writing code. Start from `templates/basic-command/` or `templates/theme-pack/`.
+Read `references/permissions.md` and `references/api.md` before writing code. Start from `templates/basic-command/` or `templates/theme-pack/`. For color themes, read [the theme format](references/themes.md), including fonts, status bar colors and package-local Lottie mascots.
 
 ## Package Layout
 

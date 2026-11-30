@@ -36,3 +36,7 @@ export function deactivate() {
 
 - **Declarative (no `main.js` required)**: `themes`, `iconThemes`, `agents`, `agentFeatures`, `prompts`, `terminalProfiles`, `terminalLinks`, `keybindings`, `menus`, `configuration`, `languages`.
 - **Code-backed (require `main.js`)**: `commands`, `views`, `editors`, `panels`, `sidebarSections`, `indicators`, `usageProviders`, `taskProviders`, `statusProviders`.
+
+## Theme files
+
+See [Declarative color themes](themes.md) for the JSON format, font precedence, status bar colors and `effects.mascot` file rules.
